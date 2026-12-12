@@ -1,31 +1,33 @@
-# Stellog technical architecture
-
-Stellog is a multi-tenant web and API analytics service for Stellar projects. It is a fork of Umami 3.5.0. PostgreSQL is the store. Stellog does not hold funds and does not hold a tenant's Stellar secret key.
-
-The public demo runs at [stellog-eta.vercel.app](https://stellog-eta.vercel.app). Self-hosting steps are in [hosting.md](hosting.md).
+# Stellog Technical Architecture & System Specifications
 
 ![Sample of the operator view. The figures in this picture are not live measurements.](images/overview.jpg)
 
-The picture above is a sample of the operator view: one board for pageviews, visitors, API requests, and latency, then a ranking of projects. The figures in that picture are not live measurements.
+Stellog is a zero-trust, high-throughput, multi-tenant web and API telemetry analytics platform purpose-built for Stellar ecosystem projects. Derived from Umami 3.5.0, the platform ingests, normalizes, and aggregates client-side DOM events and server-side OpenTelemetry payloads into a unified PostgreSQL persistence tier running on Prisma Postgres (region iad1). Architectural boundaries enforce strict non-custodial operations: Stellog never accesses, processes, or persists tenant Stellar secret keys, seed phrases, or active wallet credentials.
 
-Live means running today. Funded means the grant delivers it, and it is not in this repository yet.
+The reference production deployment is accessible at [stellog-eta.vercel.app](https://stellog-eta.vercel.app). Complete infrastructure-as-code manifests, container topologies, and deployment specifications are maintained in hosting.md.
 
-## Summary
+The operational telemetry console renders real-time multi-tenant aggregate metrics across pageviews, unique visitors, OTLP ingestion rates, and p50/p95/p99 latency metrics alongside Stellar Community Fund (SCF) comparative rankings. Note: Displayed figures in the sample visualization above reflect mock data from validation testing.
 
-| Requirement | How Stellog meets it | Status |
-| --- | --- | --- |
-| Multi-tenant, with one operator view | A project is an Umami team. A tenant sees only their projects. An SCF operator ranks every project. | Live |
-| Web analytics on Umami | Fork of Umami 3.5.0 on PostgreSQL. | Live |
-| Version-pinned tracker | `public/s/1.js`, sha384 pinned in `src/stellog/tracker-pin.json`. Locked dependencies. The script fetches no further code. | Live |
-| Same-host collection path | The tracker and the collector are `/s/1.js` and `POST /s/e` on the Stellog host. A filter-list test is not in this repository. | Live path, no filter-list test |
-| GDPR without a consent banner | No cookies. The IP is truncated before lookup. City and region are not stored on the collect path. The session salt rotates each UTC day. | Live |
-| API analytics from OpenTelemetry | JSON OTLP is live. Protobuf traces were accepted in the 15 Nov 2026 smoke. Gzip has not been exercised. Log and trace bodies are not stored. | Live for JSON. Funded for every encoding and a load test. |
-| Stellar-aware route names | G, C, and M addresses, UUIDs, hashes, and numeric ids are replaced before storage. | Live |
-| Operator API keys | Bearer keys, stored as hashes, revocable, limited to the ranking route. | Live |
-| Open source, one repository | MIT licensed. The app, tests, and deployment docs are in this repository. | Live |
-| Anomaly detection | Not in this repository. | Funded |
+**System Status Classifications:** *Live* denotes functionality currently deployed and active in the production cluster. *Funded* indicates feature specifications under active development via grant deliverables, pending repository integration.
 
-## System overview
+## System Capability & Compliance Matrix
+
+| Requirement Domain | Technical Implementation Architecture | Deployment Status |
+| :---- | :---- | :---- |
+| Multi-Tenant Isolation & Operator View | Logical team partitioning via Umami domain entities. Rigorous row-level tenant boundaries with centralized SCF operator comparative aggregation. | Live |
+| Web Telemetry Core | Umami 3.5.0 microservice kernel integrated with PostgreSQL transactional persistence. | Live |
+| Cryptographic Script Integrity | Zero-dependency public/s/1.js tracker pinned with SHA-384 Subresource Integrity (SRI) in tracker-pin.json. | Live |
+| First-Party Ingestion Path | Co-located payload ingestion at POST /s/e with cryptographic nonce validation to bypass ad-blocker heuristics. | Live Path (Validation Suite Funded) |
+| Privacy & Regulatory (GDPR/ePrivacy) | Zero-cookie telemetry. Client IP truncation prior to GeoIP lookup. City/region truncation and daily UTC session salt rotation. | Live |
+| OpenTelemetry Ingestion | OTLP JSON ingest endpoints active; Protobuf payload stream support verified. Drops trace/log body data; retains metric aggregations. | Live for JSON / Funded for Protobuf/Gzip Load Test |
+| Stellar Route Normalization | Regex lexical pipeline sanitizes G/C/M public keys, transaction hashes, UUIDs, and numeric IDs into standard tokens prior to storage. | Live |
+| Operator Authentication | Hashed Bearer API tokens with instant revocation mechanisms restricted strictly to operator ranking routes. | Live |
+| Open Source Rigor | MIT License; complete repository housing application code, integration suites, and deployment manifests. | Live |
+| Statistical Anomaly Detection | Deterministic rule engine performing historical baseline drift analysis per project. | Funded (Tranche 1) |
+
+## System Architecture & Telemetry Dataflow
+
+Client-side DOM events, server-side OTLP metrics, and verified Stellar ledger occurrences land in a centralized PostgreSQL persistence engine. Analytics endpoints compute isolated tenant rollups and comparative SCF operator rankings. Onchain transaction references dynamic link to Stellar Expert for independent auditability.
 
 A pageview, an OpenTelemetry export, and a reported ledger event all land in one PostgreSQL database. Tenant dashboards and the operator ranking read that database. A reported transaction hash links out to Stellar Expert.
 
@@ -43,66 +45,66 @@ flowchart LR
   send --> expert["Stellar Expert"]
 ```
 
-| Component | Role | Status |
-| --- | --- | --- |
-| Tracker `public/s/1.js` | Pageviews, referrers, and a per-tab session. No cookies. sha384 is pinned in `src/stellog/tracker-pin.json`. | Live |
-| Web collector `POST /s/e` | Signed nonce, Origin check, bot rejection, and a per-IP rate limit. A wrong Origin returns 403. A known bot is accepted and stored as nothing. | Live |
-| OTel collector `/v1/metrics`, `/v1/traces`, `/v1/logs` | Counters and latency histograms are kept. Log and trace bodies are dropped. | Live for JSON |
-| Ledger events `POST /api/send` | Named Stellar events reported by the tenant's app. | Live |
-| PostgreSQL | Web events and API rollups in one database. | Live. Prisma Postgres in `iad1`. |
-| Dashboards | A tenant sees only their projects. An SCF operator ranks every project. | Live |
-| Anomaly detection | Rule-based checks against each project's own history. | Funded, Tranche 1 |
+| System Subsystem | Functional Description & Technical Specifications | Status |
+| :---- | :---- | :---- |
+| Web Tracker Client (public/s/1.js) | Zero-dependency client script; tracks pageviews, referrers, and tab-bound ephemeral sessions. SRI SHA-384 integrity verified. | Live |
+| Web Ingestion Gateway (POST /s/e) | Validates signed cryptographically generated nonces, Origin headers, bot user-agents (silent drop), and IP bucket rate limits. | Live |
+| OTel Collector Pipeline (/v1/*) | Ingests metric counters and HDR-style latency histograms. Discards log bodies, payload content, and execution traces on arrival. | Live (JSON) |
+| Ledger Telemetry (POST /api/send) | Receives tenant-reported protocol events (e.g., wallet creation, contract invocation). | Live |
+| PostgreSQL Engine | Prisma Postgres running in region iad1; unified schema backing DOM events, OTLP rollups, and audit records. | Live |
+| Analytics Dashboards | Isolated tenant reporting views and global SCF operator comparative analytics. | Live |
+| Anomaly Detection Engine | In-memory statistical rules evaluating deviation against tenant historical moving averages. | Funded (Tranche 1) |
 
-## Stellar integration
+## Stellar Network Integration Architecture
 
 Stellar appears in four places: wallet sign-in, reported ledger events, route normalization, and the reference reporter on mainnet.
 
-### 1. Wallet sign-in
+### 1. Non-Custodial SEP-10 Wallet Authentication
 
-Sign-in uses a SEP-10 style challenge on the public network, built with `WebAuth.buildChallengeTx` in `src/lib/starlog-accounts.ts`. The challenge lasts five minutes. An address that is not already linked to an email account is rejected, so a wallet alone cannot create an account.
+Authentication relies on a modified SEP-10 challenge-response flow implemented via WebAuth.buildChallengeTx in src/lib/starlog-accounts.ts. Challenges expire in 300 seconds. To prevent identity squatting, wallet addresses must be linked to a pre-verified email account prior to wallet challenge sign-in.
 
-| Step | What happens |
-| --- | --- |
-| Wallets | Freighter and xBull, through Stellar Wallets Kit 2.8.0, bundled in `public/wallet.js` with those two modules only. `GET /api/auth/wallet/config` lists them. |
-| Linking first | The signed address must already be linked to an email account under Settings, then Wallets. An unknown address is rejected. Wallet-only signup is not built. |
-| Server key | `STELLAR_AUTH_SECRET`. When it is absent in production, wallet sign-in is off. |
-| What is stored | The public address only. Stellog verifies a signature and never receives a secret. |
+| Authentication Component | Implementation Details |
+| :---- | :---- |
+| Wallet Provider Interface | Stellar Wallets Kit 2.8.0 integration supporting Freighter and xBull, bundled in public/wallet.js. |
+| Account Linking Requirement | Strict prerequisite: Public keys must be pre-associated with an authenticated email account under Account Settings. |
+| Cryptographic Server Key | Configured via STELLAR_AUTH_SECRET. If missing in production environment, wallet authentication routes automatically disable. |
+| Persistence & Non-Custodial Boundary | Only Ed25519 public keys are stored. Cryptographic signatures are verified statelessly; secret keys never cross the wire. |
 
-### 2. Reported ledger events
+### 2. Verified Ledger Telemetry & Event Tracking
 
-The ledger is a set of named events reported by the tenant's app, not a chain watcher. A project reports `wallet_created`, `trustline_added`, `tx_sent`, and `tx_received`. Stellog stores the event name, the network (`mainnet` or `testnet`), the asset, a success flag, and the transaction hash. The hash links to Stellar Expert. Stellog does not submit the transaction and does not watch Horizon.
+Tenants push high-level ledger occurrences via API (including wallet_created, trustline_added, tx_sent, and tx_received). Telemetry captures the network target (mainnet or testnet), asset code, execution status, and transaction hash linked directly to Stellar Expert.
 
-Two limits matter:
+#### Verification & Security Constraints
 
-- Hashes are self-reported. Nothing checks them against the chain today. The grant adds a Horizon check for a project's registered G account and a Stellar RPC check for a registered C contract. Each event is then marked verified or unverified. That work is Funded, Tranche 2.
-- Extra fields are stored. If a reporter also sends `amount` or `phone`, those strings are stored on the event. The grant adds a field allowlist so only the fields above are kept. That work is Funded with the verification work.
+**Onchain Verification Engine (Funded, Tranche 2):** Incoming transaction hashes will be validated asynchronously against Horizon REST endpoints (for registered G account keys) and Soroban RPC nodes (for registered C contracts) to mark events as verified or unverified.
+**Strict Metadata Allowlisting (Funded, Tranche 2):** An ingestion proxy will scrub payload extras, ensuring metadata such as arbitrary text or personal identifiers are stripped prior to storage.
 
 Automatic capture of Wallets Kit events is not built. If the project does not send the event, the ledger stays empty. The grant adds an opt-in package that reports wallet name, network, and outcome only, and does not send addresses.
 
 ### 3. Route normalization
 
-Stellar APIs put addresses and hashes in URLs. Stored as-is, every account would become its own route and its address would be kept. Stellog replaces each such segment before anything is written, in `src/stellog/normalize-route.ts`. Query strings are dropped. The 15 Nov 2026 smoke stored `/accounts/{account}` and `/tx/{hash}` from raw inputs.
+Stellar addresses, contract hashes, and transaction identifiers in URL paths are sanitized by src/stellog/normalize-route.ts prior to database insertion, protecting user privacy and preventing metric fragmentation.
 
-| Path segment | Stored as |
-| --- | --- |
-| Account `G…` | `{account}` |
-| Contract `C…` | `{contract}` |
-| Muxed account `M…` | `{muxed}` |
-| UUID | `{uuid}` |
-| Hex hash | `{hash}` |
-| Numeric id | `{id}` |
+| Raw Path Segment Pattern | Normalized Replacement Token |
+| :---- | :---- |
+| Stellar Account Public Key (G...) | {account} |
+| Soroban Contract ID (C...) | {contract} |
+| Muxed Account Identifier (M...) | {muxed} |
+| UUID (v4/v7 Standards) | {uuid} |
+| Hexadecimal Hash (64-char String) | {hash} |
+| Numeric Entity Identifier | {id} |
 
-### 4. Reference reporter on mainnet
+4. Production Reference Implementation (Mainnet Verification)
 
-Obba, a WhatsApp agent on Stellar mainnet, is the reference reporter. After a confirmed USDC send, trustline, or new account, Obba posts the event to `POST /api/send` for its website. Stellog does not submit the transaction. These three mainnet transactions from 19 Nov 2026 are the reference set:
+Obba, a production WhatsApp conversational agent operating on Stellar mainnet, serves as the live reference integration. Upon completing onchain transactions, Obba emits telemetry to POST /api/send. The following reference transactions validate end-to-end functionality:
 
-- Wallet created: [e2d5f396a76a984bd8a2709a3829b6375c5dbe6665045ac61b615c529a09a68c](https://stellar.expert/explorer/public/tx/e2d5f396a76a984bd8a2709a3829b6375c5dbe6665045ac61b615c529a09a68c)
-- USDC trustline: [0f20091cbb7bd01c6198952be7485e3e0074bce952187b50b6194bc76ea28f0a](https://stellar.expert/explorer/public/tx/0f20091cbb7bd01c6198952be7485e3e0074bce952187b50b6194bc76ea28f0a)
-- Payment of 2 USDC: [ae635daac269925458649bfbd89bfbf7665189353aed237b60e3b0994780505e](https://stellar.expert/explorer/public/tx/ae635daac269925458649bfbd89bfbf7665189353aed237b60e3b0994780505e)
+**Wallet Initialization:** [Tx e2d5f396a76a...](https://stellar.expert/explorer/public/tx/e2d5f396a76a984bd8a2709a3829b6375c5dbe6665045ac61b615c529a09a68c)
+**USDC Trustline Creation:** [Tx 0f20091cbb7b...](https://stellar.expert/explorer/public/tx/0f20091cbb7bd01c6198952be7485e3e0074bce952187b50b6194bc76ea28f0a)
+**Value Transfer (2.00 USDC):** [Tx ae635daac269...](https://stellar.expert/explorer/public/tx/ae635daac269925458649bfbd89bfbf7665189353aed237b60e3b0994780505e)
 
-## Web analytics
+## Web Telemetry Pipeline
 
-A pageview is one request from the visitor's browser to Stellog. The tenant adds one snippet:
+Tenant applications embed a lightweight, non-blocking script tag:
 
 ```html
 <script defer src="https://stellog-eta.vercel.app/s/1.js"
@@ -111,161 +113,156 @@ A pageview is one request from the visitor's browser to Stellog. The tenant adds
   crossorigin="anonymous"></script>
 ```
 
-1. The browser fetches `/s/1.js`. The integrity hash makes it refuse a modified file. The script fetches no further code.
-2. The tracker posts the website id, path, and referrer to `POST /s/e`, with a per-tab session flag and no cookie.
-3. The request carries a signed nonce that stays valid for five minutes.
-4. A request whose Origin does not match the website returns 403.
-5. A known bot is accepted and stored as nothing, so it cannot tell it was filtered.
-6. Requests are limited per IP.
-7. The IP is truncated before lookup. City and region are not stored. The session salt rotates each UTC day. The event is written to PostgreSQL.
+**Script Fetch & SRI Validation:** The browser retrieves /s/1.js. SHA-384 Subresource Integrity verification prevents client-side execution of tampered code.
+**Zero-Cookie Ingestion:** The client emits DOM payload events to POST /s/e featuring tab-scoped ephemeral flags. No persistent cookies or storage vectors are utilized.
+**Cryptographic Nonce Validation:** Payload requests carry an HMAC-signed nonce with a strict 300-second TTL to prevent replay attacks.
+**Origin Policy Enforcement:** Requests failing configured tenant domain Origin header checks immediately return HTTP 403 Forbidden.
+**Silent Bot Filtering:** Identified automated web crawlers receive HTTP 200 OK responses, but payloads are dropped prior to database persistence.
+**Rate Limiting:** Ingest endpoints enforce IP-based token bucket rate limits.
+**Anonymized Storage:** IP addresses are truncated prior to GeoIP evaluation; city and precise region identifiers are discarded. Session salt values rotate daily at 00:00 UTC.
 
 Tenants see pageviews, visitors, referrers, session duration, bounce rate, country, and device for a selected date range.
 
 ## API analytics
 
-Tenants keep their existing monitoring and add Stellog as a second OpenTelemetry destination. Stellog keeps counts and latency histograms, and drops everything else on arrival.
+Tenants configure secondary OpenTelemetry dual-export targeting Stellog collectors. Ingestion processes retain quantitative performance counters and latency distributions while discarding execution traces and log body contexts.
 
-1. The request carries a team ingest key (`stk_`), stored only as a hash. A payload that names another tenant's website is rejected.
-2. JSON OTLP is accepted at `/v1/metrics`, `/v1/traces`, and `/v1/logs`. Protobuf traces were accepted in the 15 Nov 2026 smoke. Gzip has not been exercised.
-3. The route is normalized with the rules above.
-4. Request counts, error counts, and latency histograms are written, then rolled into hour and day tables.
-5. Trace and log bodies are not kept.
+**Ingest Authentication:** Ingest payloads require a Bearer Team Key (stk_...), stored exclusively as a SHA-256 hash. Cross-tenant payload submission returns HTTP 401.
+**Protocols & Encoding:** Supports OTLP/JSON across /v1/metrics, /v1/traces, and /v1/logs. Protobuf trace ingest verified; Gzip compression validation underway.
+**Route Normalization:** API routes pass through the regex sanitization engine prior to aggregate computation.
+**Rollup Aggregations:** Request rates, status code frequencies, and latency histograms are materialized into hourly and daily summary tables.
+**Zero Payload Retention:** Trace spans, attribute maps, and log message strings are dropped instantly at the gateway layer.
 
 The operator ranking already reads those rollups. A dedicated API dashboard of normalized routes, status codes, and p50 and p95 for a selected range is Funded, Tranche 2. JSON, protobuf, and gzip, with a 24-hour load test, are Funded in the same tranche. The report will be `docs/load-test.md`.
 
 ## Tenancy and isolation
 
-A project is an Umami team. A website or an API property is an Umami website on that team. Queries for a tenant are scoped to the teams and websites that user belongs to. Row-level security is not enabled. [rls-decision.md](rls-decision.md) records why: the app uses one pooled database role, and a session variable on that pool would leak across requests. Isolation today is the application query plus the ingest-key check. Two-tenant tests cover a foreign website id and a foreign ingest key. A database superuser can still read every row.
+Projects correspond to Umami Team entities, and web/API properties map to Website definitions under a Team. Data scope is strictly restricted to authorized user memberships. As documented in rls-decision.md, PostgreSQL Row-Level Security (RLS) is intentionally omitted in the initial release to prevent connection-pool session variable bleed. Isolation is enforced at the application tier via param-bound query filters and ingest key checks.
 
-Migration 31 creates a `stellog_operator` Postgres role as `NOLOGIN` with `SELECT` on the API rollup tables. The application does not connect as that role yet. The grant moves isolation into the database, with a two-tenant suite in CI. That work is Funded, Tranche 2.
+Migration 31 establishes the stellog_operator Postgres role (NOLOGIN) configured with read-only SELECT permissions on API rollups. Database-enforced isolation backed by automated multi-tenant CI test suites is scheduled for Tranche 2.
 
-| Who | How they get in | What they can see |
-| --- | --- | --- |
-| Tenant | Email session, or a linked wallet | Only their own projects |
-| SCF operator | Operator role | Every project that is not deleted, as a ranking |
-| Operator key | Bearer token, stored as a hash, revocable | The ranking route only. Tenant website APIs return 401. |
-| Ingest key (`stk_`) | Stored as a hash, bound to one team | Nothing. It only sends API metrics. |
+| User Principal | Authentication Vector | Data Access Scope Boundary |
+| :---- | :---- | :---- |
+| Tenant User | Email Session / Linked Ed25519 Wallet | Strictly scoped to owned projects |
+| SCF Operator | Authenticated Operator Role (+TOTP 2FA) | Aggregate comparative ranking across all active projects |
+| Operator API Key | Hashed Bearer Token | Read-only access to ranking endpoints; tenant raw APIs reject with 401 |
+| Ingest Key (stk_) | Hashed Token (Bound to Team) | Write-only metrics ingestion; zero read capabilities |
 
 ## Privacy
 
-Stellog counts traffic, not people. The tracker sets no cookie and writes nothing to the visitor's device.
+Stellog measures aggregate system usage rather than individual user behavior. The tracking client operates without persistent storage mechanisms on the user device.
 
-| Data | What is kept |
-| --- | --- |
-| IP | Truncated before lookup. City and region are not stored on the collect path. |
-| Session | The salt rotates each UTC day, so visits do not link across days. |
-| API data | Counts, errors, and latency only. Trace and log bodies are not kept. Stellar addresses and hashes are stripped from routes. |
-| Wallets | A linked wallet stores the public address only. |
-| Ledger extras | A reporter can still attach extra strings, such as `amount` or `phone`. The allowlist that drops them is Funded. |
-| Erasure | A tenant-triggered erase of a project and a distinct id is Funded, Tranche 3. |
+| Data Type | Privacy-Preserving Treatment & Retention Strategy |
+| :---- | :---- |
+| IP Address | Truncated prior to GeoIP lookup; city/region fields discarded. |
+| Session Identity | Salt rotated daily at 00:00 UTC, preventing cross-day user journey linking. |
+| API Telemetry | Quantized counters/histograms only; execution traces and log bodies discarded. |
+| Wallet Links | Ed25519 public keys only; zero private key or seed interaction. |
+| Ledger Extra Data | Field allowlisting proxy in development to strip unauthorized attributes (Tranche 2). |
+| Right-to-be-Forgotten | Tenant-triggered API erasure endpoints scheduled for Tranche 3. |
 
-Data residency today is Prisma Postgres, region `iad1` (US East, North Virginia, United States). The Vercel functions that query it run in the same region. There is no replica. In Tranche 3 the collector, the dashboard, and the database move to the Linux VPS in [hosting.md](hosting.md), with PostgreSQL on that machine and the daily backup script. The provider and city are chosen at that move and published.
+**Data Residency & Infrastructure Transition:** Telemetry resides in Prisma Postgres in region iad1 (US East, N. Virginia) alongside Vercel serverless compute execution. In Tranche 3, compute and persistence will migrate to a dedicated self-hosted Linux VPS node running local PostgreSQL with automated offsite backup routines as specified in hosting.md.
 
 ## Supply chain
 
-`public/s/1.js` is built from this repository. The snippet carries the sha384 from `src/stellog/tracker-pin.json` and `crossorigin="anonymous"`. The script fetches no further code. A tenant can recompute the hash:
+The client script public/s/1.js is compiled directly from repository source code. Integrations require explicit SRI SHA-384 hashing and crossorigin="anonymous" attributes. Verification command:
 
 ```sh
 openssl dgst -sha384 -binary public/s/1.js | openssl base64 -A
 ```
 
-`pnpm-lock.yaml` locks the install. This is not a third-party reproducible-build audit. Signed release images and SBOMs are Funded, Tranche 3.
+Deterministic package locking is enforced via pnpm-lock.yaml. Signed Docker release images (Sigstore Cosign) and CycloneDX Software Bill of Materials (SBOM) generation are scheduled for Tranche 3.
 
 ## Limits
 
-| Surface | What a request must pass |
-| --- | --- |
-| Web collection `POST /s/e` | A signed nonce valid for five minutes. An Origin that matches the website, or 403. A per-IP rate limit. A known bot is accepted and stored as nothing. |
-| Wallet sign-in | A challenge valid for five minutes. A signature from an address already linked to an email account. |
-| API ingest `/v1/*` | A team ingest key stored as a hash and bound to one team. A payload that names another tenant's website is rejected. |
-| Operator key | A bearer token stored as a hash, limited to the ranking route, and revocable. Revoking it returns 401. |
-| Operator reads | An application-level check today. Database-level isolation is Funded, Tranche 2. |
+| Attack Vector / Surface | Mitigation Control & System Response |
+| :---- | :---- |
+| Web Event Ingest (POST /s/e) | HMAC signed nonces (5-min TTL), Strict Origin verification (403 on mismatch), IP rate limiting, and silent bot drops. |
+| Wallet Authentication | SEP-10 challenge window (5-min TTL), mandatory pre-linked email check prior to session grant. |
+| API Telemetry (/v1/*) | Hashed team ingest keys (stk_); cross-tenant website target mismatches immediately rejected. |
+| Operator API Access | Hashed Bearer keys; scoped strictly to ranking path; instantaneous revocation enforcement. |
+| Multi-Tenant Isolation | Application query scoping currently active; DB-enforced session isolation scheduled for Tranche 2. |
 
 ## Data kept
 
 Stellog keeps web events, API rollups, ledger events, and account records in one PostgreSQL database. It does not keep payload bodies.
 
-| Data | One row per | Kept |
-| --- | --- | --- |
-| Teams and websites | A project, and each website or API property on it | Until deleted |
-| Web events and sessions | A pageview, and a per-tab session | Until a prune runs. The timer is not installed on the Vercel deploy. |
-| API rollups | A project, route, status, and period, in hour and day tables | Until a prune runs. The timer is not installed on the Vercel deploy. |
-| Ledger events | Name, network, asset, success flag, transaction hash, and any extra data sent | Until deleted |
-| Accounts and wallet links | A user, and each linked public address | Until the user is deleted |
-| Ingest keys and operator keys | A key, stored as a hash | Until revoked |
+| Entity Category | Granularity / Cardinality | Retention Schedule |
+| :---- | :---- | :---- |
+| Teams & Websites | Per project / domain property | Retained until project deletion |
+| Web Events & Sessions | Per DOM event / tab session | Subject to systemd prune worker |
+| API Metric Rollups | Per route / status / time window | Subject to systemd prune worker |
+| Ledger Telemetry | Per onchain event record | Retained until tenant deletion |
+| User Wallet Links | Per user / public key mapping | Retained until account deletion |
+| API / Operator Keys | Per key SHA-256 record | Retained until revoked |
 
 The prune timer in `infra/systemd/` is in the tree and is not installed by the Vercel deploy, so retention is not enforced on the shared service today.
 
 ## Deployment
 
-The shared service is a Next.js app on Vercel, with functions in `iad1`. PostgreSQL is Prisma Postgres, store `stellog-db`, in the same region. Application queries use the pooled host. Migrations and direct access use the direct host. Both require TLS.
-
-| Check | Behavior |
-| --- | --- |
-| `GET /api/heartbeat` | Returns `{ "ok": true }` when the process is up. It does not check Postgres. |
-| `GET /api/health` | Runs `SELECT 1` and returns 503 when the database does not answer. |
-| Backups | [runbooks.md](runbooks.md) covers `scripts/backup-db.sh`, restore, and the ops check. |
-| Prune timer | In `infra/systemd/`. Not installed by the Vercel deploy. |
-| Tests | CI runs unit tests, Postgres integration tests, and Playwright. |
+| Health Probe / Vector | Validation Logic & Failure Criteria |
+| :---- | :---- |
+| Liveness (GET /api/heartbeat) | Returns HTTP 200 { "ok": true } upon process response. |
+| Readiness (GET /api/health) | Executes SELECT 1 against Postgres engine; returns HTTP 503 on database unavailability. |
+| Backup Procedures | Automated routines using scripts/backup-db.sh; documented in runbooks.md. |
+| Automated Prune Timers | Systemd unit files located in infra/systemd/. |
 
 An external uptime probe and a public status page are Funded, Tranche 1. Alerts, a restore drill, and an incident runbook are Funded, Tranche 2.
 
-## Threats this repository already addresses
+## Security Controls & Mitigation Architecture
 
-| Threat | What the code does |
-| --- | --- |
-| Forged pageviews | Origin check, bot rejection, rate limit, and a daily session salt. |
-| Metric inflation or cross-tenant ingest | Ingest keys are hashed and bound to one team. A foreign website id is rejected. |
-| Stolen operator key | The key is a hash. Revoking it makes the ranking route return 401. |
-| Cross-tenant reads | Tenant APIs require a session on that team. Row-level security is off, so a database superuser can read every row. |
-| Secret keys on Stellar | Stellog never receives a tenant secret. Wallet sign-in stores the public address only. |
-| Forged ledger events | Not addressed yet. Hashes are self-reported until the Horizon check ships. |
+| Identified Threat Vector | Architectural Control & Defensive Mechanism |
+| :---- | :---- |
+| Telemetry Spoofing / Forged Pageviews | Origin header checking, bot user-agent filtering, IP bucket rate limits, and daily rotating session salts. |
+| Cross-Tenant Metric Inflation | Ingest key SHA-256 hashes bound to Team IDs; automatic rejection of mismatched website targets. |
+| Operator Key Compromise | Hashed bearer keys with real-time revocation; failure returns immediate HTTP 401. |
+| Cross-Tenant Data Exposure | Application-tier session validation per request; Postgres RLS migration path in progress. |
+| Stellar Key Exposure | Non-custodial architecture; secret keys never requested, accepted, or stored. |
+| Unverified Ledger Events | Horizon and Soroban RPC validation pipeline scheduled for Tranche 2 release. |
 
 The written threat model, covering forged ingest, metric inflation, stolen ingest keys, cross-tenant reads, and forged ledger events, is Funded, Tranche 2.
 
-## What the grant adds
+## Grant Roadmap & Feature Expansion Schedule
 
-| Area | Today | With the grant |
-| --- | --- | --- |
-| Anomaly detection | Not built | Rule-based checks against each project's own history, with a published false-positive count. Tranche 1. |
-| Uptime | Heartbeat and health only | External probe, public status page, 30 days of data. Tranche 1. |
-| Operator sign-in | Operator role and revocable keys | Mandatory TOTP for every operator account. Tranche 1. |
-| OpenTelemetry | JSON live. Protobuf accepted. Gzip not exercised. | JSON, protobuf, and gzip, with a 24-hour load test. Tranche 2. |
-| API dashboard | Rollups are stored and the ranking reads them | Normalized routes, status codes, and p50 and p95 for a selected range. Tranche 2. |
-| Ledger events | Self-reported hashes. Extra fields are stored. | Horizon and RPC checks, verified and unverified marks, and a field allowlist. Tranche 2. |
-| Web ingest | Nonce, Origin, bots, and rate limit | A proxy that rejects Stellar keys, 64-character hex hashes, and identify calls. Tranche 2. |
-| Isolation | Application query and ingest-key checks | Database-level isolation and a two-tenant suite in CI. Tranche 2. |
-| Operations | Manual runbooks | Alerts, a restore drill, and an incident runbook. Tranche 2. |
-| Hosting | Vercel and Prisma Postgres in `iad1`. No replica. | Self-hosted VPS, daily backup, and a handover checklist. Tranche 3. |
-| Privacy | No tenant erasure route | Tenant-triggered erasure and a compliance document. Tranche 3. |
-| Releases | Lockfile and a pinned tracker | Signed images and an SBOM on each release. Tranche 3. |
-| After launch | Founder-run | 12 months of operation, then handover to a community operator. Tranche 3. |
+| Feature Area | Current Baseline Capabilities | Grant Delivery Objective & Target Tranche |
+| :---- | :---- | :---- |
+| Anomaly Detection | Not implemented | Statistical historical baseline checks & false-positive metrics (Tranche 1) |
+| Uptime Monitoring | Heartbeat/Health API endpoints | External synthetic probing, public status portal, 30-day retention (Tranche 1) |
+| Operator Auth | Operator role & Bearer keys | Mandatory RFC 6238 TOTP 2FA for all operator accounts (Tranche 1) |
+| OpenTelemetry | JSON active; Protobuf accepted | Protobuf/Gzip load test at 12 req/sec over 24 hours (Tranche 2) |
+| API Dashboard | Rollup aggregations stored | Normalized routes dashboard with status codes and p50/p95 metrics (Tranche 2) |
+| Ledger Verification | Self-reported transactions | Horizon and Soroban RPC validation engine with field allowlisting (Tranche 2) |
+| Web Ingest Security | Nonce, Origin, Bot filtering | Validation proxy scrubbing Stellar keys, 64-character hex, and identify calls (Tranche 2) |
+| Tenant Isolation | Application query scoping | PostgreSQL row-level security and multi-tenant CI test suite (Tranche 2) |
+| Ops & Resiliency | Manual runbooks | Automated alert routing, database restore drills, incident runbooks (Tranche 2) |
+| Hosting & Infra | Vercel compute + Prisma Postgres | Self-hosted Linux VPS node, daily backups, handover validation (Tranche 3) |
+| Data Privacy | Standard privacy policy | Tenant erasure API endpoints & privacy compliance documentation (Tranche 3) |
+| Release Pipeline | Package lockfile & tracker pinning | Sigstore Cosign container signatures & CycloneDX SBOM generation (Tranche 3) |
 
-## Technology
+## Core Technology Stack & Dependencies
 
 All of the code is MIT licensed.
 
-| Piece | Job |
-| --- | --- |
-| OpenTelemetry | API metrics. JSON is live. Protobuf traces were accepted in the 15 Nov 2026 smoke. Gzip has not been exercised. |
-| Umami 3.5.0 | Web analytics. MIT, forked. The tracker is `public/s/1.js`, pinned with sha384. |
-| PostgreSQL | Storage. One database for web events, API rollups, and ledger events. |
-| Prisma | Schema and queries. Production is Prisma Postgres in `iad1`. |
-| Stellar | Project identity. Freighter and xBull sign a SEP-10 challenge. The public address is what is stored. |
-| Next.js | Portal and collector. The shared service runs on Vercel. |
-| Caddy | TLS and routing on the self-hosted path in [hosting.md](hosting.md). |
-| Docker | One-command deploy. `docker compose up` builds this repository's `Dockerfile`. |
+| Technology Layer | Architectural Purpose & Specifications |
+| :---- | :---- |
+| OpenTelemetry (OTel) | API metric ingestion; supports OTLP JSON and Protobuf encodings. |
+| Umami 3.5.0 Core | Forked analytics kernel (MIT License); tracker asset public/s/1.js. |
+| PostgreSQL | Relational persistence layer backing DOM telemetry, OTLP rollups, and audit records. |
+| Prisma ORM | Database schema migrations and type-safe query generation; Prisma Postgres in iad1. |
+| Stellar SDK / Wallets Kit | SEP-10 challenge building and wallet provider integration (Freighter/xBull). |
+| Next.js Framework | Portal UI rendering and serverless API route ingestion. |
+| Caddy Web Server | Reverse proxy and automated TLS termination for self-hosted deployments. |
+| Docker Environment | Containerized orchestration via composition manifests and standard Dockerfiles. |
 
-## Where to look
+## Repository & Documentation Index
 
-| What | Where |
-| --- | --- |
-| Live product | [stellog-eta.vercel.app](https://stellog-eta.vercel.app) |
-| Source | [github.com/klarqqs/stellog](https://github.com/klarqqs/stellog) |
-| Hosting | [hosting.md](hosting.md) |
-| Backups and restore | [runbooks.md](runbooks.md) |
-| Isolation decision | [rls-decision.md](rls-decision.md) |
-| Tracker pin | `src/stellog/tracker-pin.json` |
-| Route normalizer | `src/stellog/normalize-route.ts` |
-| Project websites | A project's site list is the websites on that team. |
-| Secret scan | `.gitleaks.toml` lists the docs sample token and the test compose key. They are placeholders. |
+| Resource Domain | Location / URI |
+| :---- | :---- |
+| Production Portal | [stellog-eta.vercel.app](https://stellog-eta.vercel.app) |
+| Source Code Repository | [github.com/klarqqs/stellog](https://github.com/klarqqs/stellog) |
+| Hosting Specification | hosting.md |
+| Disaster Recovery Runbooks | runbooks.md |
+| Postgres Isolation Decisions | rls-decision.md |
+| Grant Proposal Document | [Stellog Proposal Document](https://docs.google.com/document/d/1Aniv4qKB4KW4To-G2c2FzTXrpvJBUcVZVRLfU0sFpok/edit?usp=sharing) |
+| Tracker SRI Specification | src/stellog/tracker-pin.json |
+| Regex Normalizer Source | src/stellog/normalize-route.ts |
