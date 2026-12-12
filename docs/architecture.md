@@ -245,13 +245,16 @@ The written threat model, covering forged ingest, metric inflation, stolen inges
 
 All of the code is MIT licensed.
 
-| Layer | Choice | Why |
-| --- | --- | --- |
-| Web analytics | Umami 3.5.0, forked | MIT, multi-tenant teams and websites, bot detection, PostgreSQL. |
-| Database | PostgreSQL, Prisma Postgres today | One engine for web events and API rollups. |
-| App and hosting | Next.js on Vercel, then a self-hosted VPS | The current service is already running. [hosting.md](hosting.md) is the path off it. |
-| Stellar | Wallets Kit 2.8.0, Freighter and xBull, SEP-10 challenges | Builders sign in with a wallet they already use. |
-| Tests | Unit, Postgres integration, Playwright | CI runs them on every change. |
+| Piece | Job |
+| --- | --- |
+| OpenTelemetry | API metrics. JSON is live. Protobuf traces were accepted in the 15 Nov 2026 smoke. Gzip has not been exercised. |
+| Umami 3.5.0 | Web analytics. MIT, forked. The tracker is `public/s/1.js`, pinned with sha384. |
+| PostgreSQL | Storage. One database for web events, API rollups, and ledger events. |
+| Prisma | Schema and queries. Production is Prisma Postgres in `iad1`. |
+| Stellar | Project identity. Freighter and xBull sign a SEP-10 challenge. The public address is what is stored. |
+| Next.js | Portal and collector. The shared service runs on Vercel. |
+| Caddy | TLS and routing on the self-hosted path in [hosting.md](hosting.md). |
+| Docker | One-command deploy. `docker compose up` builds this repository's `Dockerfile`. |
 
 ## Where to look
 
