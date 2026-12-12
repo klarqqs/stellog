@@ -268,3 +268,4 @@ All of the code is MIT licensed.
 | Tracker pin | `src/stellog/tracker-pin.json` |
 | Route normalizer | `src/stellog/normalize-route.ts` |
 | Project websites | A project's site list is the websites on that team. |
+| Secret scan | `.gitleaks.toml` lists the docs sample token and the test compose key. They are placeholders. |

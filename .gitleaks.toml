@@ -1,0 +1,11 @@
+title = "Stellog"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Sample values in docs and the test compose file. They are not credentials."
+regexes = [
+  '''sl_YOUR_TOKEN''',
+  '''0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef''',
+]
