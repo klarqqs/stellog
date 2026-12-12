@@ -1,4 +1,4 @@
-# Stellog technical architecture
+# Stellog Technical Architecture
 
 Technical overview of the architecture, telemetry pipelines, Stellar integration, privacy controls, security boundaries, deployment, and the grant roadmap.
 
@@ -285,6 +285,5 @@ All of the code is MIT licensed.
 | Hosting | `hosting.md` |
 | Backups and restore | `runbooks.md` |
 | Isolation decision | `rls-decision.md` |
-| Grant proposal | [Stellog proposal](https://docs.google.com/document/d/1Aniv4qKB4KW4To-G2c2FzTXrpvJBUcVZVRLfU0sFpok/edit?usp=sharing) |
 | Tracker pin | `src/stellog/tracker-pin.json` |
 | Route normalizer | `src/stellog/normalize-route.ts` |
