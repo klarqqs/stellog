@@ -29,6 +29,7 @@ export function ProjectWebsitesPage({ projectId }: { projectId: string }) {
         {ids && (
           <Panel>
             <WebsitesDataTable
+              teamId={projectId}
               includeIds={ids}
               kind="site"
               showActions={canAdd}

@@ -267,3 +267,4 @@ All of the code is MIT licensed.
 | Isolation decision | [rls-decision.md](rls-decision.md) |
 | Tracker pin | `src/stellog/tracker-pin.json` |
 | Route normalizer | `src/stellog/normalize-route.ts` |
+| Project websites | A project's site list is the websites on that team. |

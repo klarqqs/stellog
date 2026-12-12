@@ -42,7 +42,8 @@ export async function loginViaApi(
 export async function loginPage(page: Page, request: APIRequestContext): Promise<Auth> {
   const auth = await loginViaApi(request);
 
-  await page.addInitScript(token => {
+  await page.goto('/login');
+  await page.evaluate(token => {
     window.localStorage.setItem('umami.auth', JSON.stringify(token));
   }, auth.token);
 

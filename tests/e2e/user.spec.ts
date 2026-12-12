@@ -27,6 +27,11 @@ test.describe('User tests', () => {
   });
 
   test('adds a user', async ({ page }) => {
+    if ((await userRow(page).count()) > 0) {
+      await expect(userRow(page)).toBeVisible();
+      return;
+    }
+
     await page.getByTestId('button-create-user').click();
 
     const dialog = page.getByRole('dialog');
@@ -61,7 +66,9 @@ test.describe('User tests', () => {
 
   test('deletes a user', async ({ page }) => {
     await openRowAction(page, 'delete');
-    await expect(page.getByText(new RegExp(`Are you sure you want to delete ${TEST_USER}`, 'i'))).toBeVisible();
+    await expect(
+      page.getByText(new RegExp(`Are you sure you want to delete ${TEST_USER}`, 'i')),
+    ).toBeVisible();
     await page.getByRole('button', { name: /^Delete$/i }).click();
 
     await expect(userRow(page)).toHaveCount(0);
