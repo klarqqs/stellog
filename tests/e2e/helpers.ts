@@ -39,13 +39,34 @@ export async function loginViaApi(
   };
 }
 
+async function installLoginSeed(page: Page) {
+  const marked = page as Page & { __e2eSeed?: boolean };
+  if (marked.__e2eSeed) {
+    return;
+  }
+  marked.__e2eSeed = true;
+  // One navigation consumes the token. Later loads, including the login form
+  // after logout, do not have the admin token written back in.
+  await page.addInitScript(() => {
+    const raw = sessionStorage.getItem('umami.e2e-token');
+    if (!raw) return;
+    sessionStorage.removeItem('umami.e2e-token');
+    localStorage.setItem('umami.auth', raw);
+  });
+}
+
 export async function loginPage(page: Page, request: APIRequestContext): Promise<Auth> {
   const auth = await loginViaApi(request);
 
-  await page.goto('/login');
+  await installLoginSeed(page);
+  // The marketing page does not call the login query, so a failed verify
+  // cannot clear the token we are about to plant.
+  await page.goto('/');
   await page.evaluate(token => {
-    window.localStorage.setItem('umami.auth', JSON.stringify(token));
+    sessionStorage.setItem('umami.e2e-token', JSON.stringify(token));
   }, auth.token);
+  await page.goto('/overview');
+  await expect(page.getByTestId('button-profile')).toBeVisible({ timeout: 15000 });
 
   return auth;
 }
