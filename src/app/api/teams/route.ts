@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const [team] = await createTeam(
+  const created = await createTeam(
     {
       id: teamId,
       name,
@@ -93,5 +93,5 @@ export async function POST(request: Request) {
     );
   }
 
-  return json(team);
+  return json(created);
 }

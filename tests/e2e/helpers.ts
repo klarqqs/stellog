@@ -60,18 +60,22 @@ export async function addWebsite(
   auth: Auth,
   name: string,
   domain: string,
+  teamId?: string,
 ) {
+  const id = uuid();
   const response = await request.post('/api/websites', {
     headers: authHeaders(auth),
     data: {
-      id: uuid(),
+      id,
       createdBy: umamiUser.id,
       name,
       domain,
+      teamId,
     },
   });
 
   expect(response.status()).toBe(200);
+  return id;
 }
 
 export async function deleteWebsite(request: APIRequestContext, auth: Auth, websiteId: string) {
@@ -112,6 +116,8 @@ export async function addTeam(request: APIRequestContext, auth: Auth, name: stri
   });
 
   expect(response.status()).toBe(200);
+  const body = await response.json();
+  return body[0].id as string;
 }
 
 export async function deleteTeam(request: APIRequestContext, auth: Auth, teamId: string) {

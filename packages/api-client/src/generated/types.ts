@@ -378,6 +378,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/ai/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Write a short reading of one view
+     * @description The caller sends the range and a key for this request. The key is not stored.
+     */
+    post: operations['postAiSummary'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/auth/forgot': {
     parameters: {
       query?: never;
@@ -938,6 +958,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/ledger': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ledger events across my projects
+     * @description Wallet, trustline, and payment reports the account can see, newest first.
+     */
+    get: operations['getMyLedger'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/overview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Overview of my sites and APIs
+     * @description Totals and one row per website the account owns or reaches through a team. The numbers use the same ranking as the operator view.
+     */
+    get: operations['getMyOverview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/password': {
     parameters: {
       query?: never;
@@ -958,6 +1018,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/reports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One report section for my projects
+     * @description A single report for the sites the account can see.
+     */
+    get: operations['getMyReport'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/teams': {
     parameters: {
       query?: never;
@@ -970,6 +1050,26 @@ export interface paths {
      * @description Returns a paginated list of teams the current user belongs to, with sorting options.
      */
     get: operations['getMyTeams'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/traffic': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Website series for my projects
+     * @description Totals and charts for the sites the account can see in the selected range.
+     */
+    get: operations['getMyTraffic'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1166,6 +1266,26 @@ export interface paths {
      * @description Returns visitor totals and chart data for the requested pixels the caller can view, within the selected date range.
      */
     get: operations['getPixelsCharts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/projects/{projectId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One project the account can open
+     * @description The project summary, its sites, and its APIs.
+     */
+    get: operations['getProject'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2590,6 +2710,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/websites/{websiteId}/ledger': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ledger events for one website
+     * @description Wallet, trustline, and payment reports for a website the account can see.
+     */
+    get: operations['getWebsiteLedger'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/websites/{websiteId}/metrics': {
     parameters: {
       query?: never;
@@ -3502,6 +3642,20 @@ export interface components {
       /** @description Unique visitor counts for the selected period. */
       visitors: number;
     };
+    AiSummary: {
+      bars:
+        | {
+            label: string;
+            value: number;
+          }[]
+        | null;
+      headline: string;
+      paragraphs: string[];
+      table: {
+        columns: string[];
+        rows: string[][];
+      } | null;
+    };
     /** @description Standard Umami API error response. */
     ApiError: {
       /** @description Error details returned when the operation fails. */
@@ -3530,6 +3684,8 @@ export interface components {
       domain: string;
       /** @description Unique identifier of the resource. */
       id?: string | null;
+      /** @enum {string} */
+      kind?: 'site' | 'api';
       /** @description Display name of the resource. */
       name: string;
       /** @description Identifier used to access a shared resource. */
@@ -3548,6 +3704,25 @@ export interface components {
     Health: {
       /** @description Whether the operation succeeded. */
       ok: boolean;
+    };
+    LedgerRow: {
+      asset: string;
+      /** @description Date and time the record was created. */
+      createdAt: string;
+      hash: string;
+      /** @description Unique identifier of the resource. */
+      id: string;
+      /**
+       * @description Display name of the resource.
+       * @enum {string}
+       */
+      name: 'wallet_created' | 'trustline_added' | 'tx_received' | 'tx_sent';
+      network: string;
+      success: string;
+      /** @description Title of the page. */
+      title: string;
+      /** @description URL associated with the resource. */
+      url: string | null;
     };
     LoginRequest: {
       /** @description Umami password. */
@@ -3607,6 +3782,50 @@ export interface components {
       y: number;
     };
     MetricRows: components['schemas']['MetricRow'][];
+    MySite: {
+      apis: number;
+      /** @description Domain name associated with the resource. */
+      domain: string | null;
+      errorRate: number;
+      errors: number;
+      /** @description Unique identifier of the resource. */
+      id: string;
+      /** @enum {string} */
+      kind: 'site' | 'api';
+      /** @description Display name of the resource. */
+      name: string;
+      p50: number | null;
+      p50Capped: boolean;
+      p95: number | null;
+      p95Capped: boolean;
+      /** @description Pageview counts for the selected period. */
+      pageviews: number;
+      pageviewsGrowth: number | null;
+      pageviewsPrevious: number;
+      pendingProperties: number;
+      properties: number;
+      requests: number;
+      requestsGrowth: number | null;
+      requestsPrevious: number;
+      sites: number;
+      /** @enum {string} */
+      status: 'active' | 'pending';
+      /** @description ID of the associated team. */
+      teamId: string | null;
+      teamName: string | null;
+      /** @enum {string} */
+      type: 'team' | 'website';
+      /** @description Unique visitor counts for the selected period. */
+      visitors: number;
+      visitorsGrowth: number | null;
+      visitorsPrevious: number;
+      /**
+       * Format: uuid
+       * @description ID of the website.
+       */
+      websiteId: string;
+      websiteIds: string[];
+    };
     /** @description Successful operation response. */
     Ok: {
       /**
@@ -3616,6 +3835,9 @@ export interface components {
       ok: true;
     };
     OperatorProject: {
+      apis: number;
+      /** @description Domain name associated with the resource. */
+      domain: string | null;
       errorRate: number;
       errors: number;
       /** @description Unique identifier of the resource. */
@@ -3635,6 +3857,7 @@ export interface components {
       requests: number;
       requestsGrowth: number | null;
       requestsPrevious: number;
+      sites: number;
       /** @enum {string} */
       status: 'active' | 'pending';
       /** @enum {string} */
@@ -3644,6 +3867,93 @@ export interface components {
       visitorsGrowth: number | null;
       visitorsPrevious: number;
       websiteIds: string[];
+    };
+    ProjectProperty: {
+      /** @description Domain name associated with the resource. */
+      domain: string | null;
+      errorRate: number;
+      errors: number;
+      /** @description Unique identifier of the resource. */
+      id: string;
+      /** @enum {string} */
+      kind: 'site' | 'api';
+      /** @description Display name of the resource. */
+      name: string;
+      /** @description Pageview counts for the selected period. */
+      pageviews: number;
+      requests: number;
+      /** @enum {string} */
+      status: 'active' | 'pending';
+      /** @description Unique visitor counts for the selected period. */
+      visitors: number;
+    };
+    ProjectReport: {
+      lists?: {
+        [key: string]: components['schemas']['MetricRow'][];
+      };
+      rows: {
+        [key: string]: string | number | null;
+      }[];
+      section: string;
+      stats?: {
+        [key: string]: number | null;
+      };
+    };
+    ProjectTraffic: {
+      environment: {
+        /** @description Browser used by the visitor. */
+        browser: components['schemas']['MetricRow'][];
+        /** @description Device category used by the visitor. */
+        device: components['schemas']['MetricRow'][];
+        /** @description Operating system used by the visitor. */
+        os: components['schemas']['MetricRow'][];
+      };
+      location: {
+        /** @description City of the visitor. */
+        city: components['schemas']['MetricRow'][];
+        /** @description Country code of the visitor. */
+        country: components['schemas']['MetricRow'][];
+        /** @description Region or subdivision of the visitor. */
+        region: components['schemas']['MetricRow'][];
+      };
+      notes: {
+        /** @description Whether the annotation applies to the entire day. */
+        allDay: boolean;
+        date: string;
+        /** @description Unique identifier of the resource. */
+        id: string;
+        /** @description Text of the annotation. */
+        note: string;
+      }[];
+      pages: {
+        entry: components['schemas']['MetricRow'][];
+        exit: components['schemas']['MetricRow'][];
+        path: components['schemas']['MetricRow'][];
+        /** @description URL associated with the resource. */
+        url: components['schemas']['MetricRow'][];
+      };
+      /** @description Pageview counts for the selected period. */
+      pageviews: components['schemas']['MetricRow'][];
+      previous: components['schemas']['WebsiteStatsValues'];
+      sessions: components['schemas']['MetricRow'][];
+      sources: {
+        channel: components['schemas']['MetricRow'][];
+        /** @description URL of the referring page. */
+        referrer: components['schemas']['MetricRow'][];
+      };
+      stats: components['schemas']['WebsiteStatsValues'];
+      websites: {
+        /** @description Unique identifier of the resource. */
+        id: string;
+        /** @description Display name of the resource. */
+        name: string;
+      }[];
+      weekly: number[][];
+    };
+    ProjectView: {
+      apis: components['schemas']['ProjectProperty'][];
+      project: components['schemas']['OperatorProject'];
+      sites: components['schemas']['ProjectProperty'][];
     };
     ReplayConfig: {
       /** @description CSS selector for elements excluded from recordings. */
@@ -3817,6 +4127,25 @@ export interface components {
       page: number;
       /** @description Number of results per page. */
       pageSize: number;
+    };
+    WebsiteLedgerRow: {
+      asset: string;
+      /** @description Date and time the record was created. */
+      createdAt: string;
+      hash: string;
+      /** @description Unique identifier of the resource. */
+      id: string;
+      /**
+       * @description Display name of the resource.
+       * @enum {string}
+       */
+      name: 'wallet_created' | 'trustline_added' | 'tx_received' | 'tx_sent';
+      network: string;
+      success: string;
+      /** @description Title of the page. */
+      title: string;
+      /** @description URL associated with the resource. */
+      url: string | null;
     };
     WebsitePage: {
       /** @description Number of matching records. */
@@ -6116,6 +6445,98 @@ export interface operations {
            *         "code": "unauthorized",
            *         "message": "Unauthorized.",
            *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  postAiSummary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @description API key authentication details. */
+          apiKey: string;
+          /** @description End of the date range as a Unix timestamp in milliseconds. */
+          endAt: number;
+          /** @enum {string} */
+          scope: 'projects' | 'overview' | 'apis' | 'website';
+          /** @description Start of the date range as a Unix timestamp in milliseconds. */
+          startAt: number;
+          /**
+           * Format: uuid
+           * @description ID of the website.
+           */
+          websiteId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description A short reading of the numbers. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AiSummary'];
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Server error. */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "server-error",
+           *         "message": "Server error.",
+           *         "status": 500
            *       }
            *     }
            */
@@ -9137,6 +9558,133 @@ export interface operations {
       };
     };
   };
+  getMyLedger: {
+    parameters: {
+      query: {
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt: number;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Ledger events. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LedgerRow'][];
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getMyOverview: {
+    parameters: {
+      query: {
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt: number;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt: number;
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Totals and per-site rows. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            sites: components['schemas']['MySite'][];
+            totals: components['schemas']['OperatorProject'];
+          };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
   updateMyPassword: {
     parameters: {
       query?: never;
@@ -9233,6 +9781,83 @@ export interface operations {
       };
     };
   };
+  getMyReport: {
+    parameters: {
+      query: {
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt: number;
+        section:
+          | 'events'
+          | 'sessions'
+          | 'compare'
+          | 'breakdown'
+          | 'goals'
+          | 'funnels'
+          | 'journeys'
+          | 'retention'
+          | 'segments'
+          | 'cohorts'
+          | 'utm'
+          | 'attribution'
+          | 'realtime'
+          | 'performance'
+          | 'errors';
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Rows for the requested section. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectReport'];
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
   getMyTeams: {
     parameters: {
       query?: {
@@ -9304,6 +9929,71 @@ export interface operations {
             /** @description Whether to sort results in descending order. */
             sortDescending?: boolean;
           };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getMyTraffic: {
+    parameters: {
+      query: {
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt: number;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt: number;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Series for the selected range. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectTraffic'];
         };
       };
       /** @description Bad request. */
@@ -10584,6 +11274,104 @@ export interface operations {
            *         "code": "unauthorized",
            *         "message": "Unauthorized.",
            *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getProject: {
+    parameters: {
+      query: {
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt: number;
+        order?: 'asc' | 'desc';
+        q?: string;
+        /** @description Order products by revenue, units or orders. */
+        sort?:
+          | 'name'
+          | 'pageviews'
+          | 'visitors'
+          | 'requests'
+          | 'errors'
+          | 'errorRate'
+          | 'p95'
+          | 'pageviewsGrowth'
+          | 'visitorsGrowth'
+          | 'requestsGrowth';
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt: number;
+        status?: 'active' | 'pending' | 'all';
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: string;
+      };
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The project. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectView'];
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
            *       }
            *     }
            */
@@ -20687,6 +21475,82 @@ export interface operations {
            *         "code": "not-found",
            *         "message": "Not found.",
            *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getWebsiteLedger: {
+    parameters: {
+      query?: {
+        /** @description Comparison period: prev for the previous period or yoy for the same period last year. */
+        compare?: 'prev' | 'yoy';
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt?: number;
+        /** @description End of the date range as an ISO 8601 date or date-time. */
+        endDate?: string;
+        /** @description Relative date range, for example 7d or 30day, used instead of an explicit startAt/endAt range. */
+        period?: string;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt?: number;
+        /** @description Start of the date range as an ISO 8601 date or date-time. */
+        startDate?: string;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: string;
+      };
+      header?: never;
+      path: {
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Ledger events. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WebsiteLedgerRow'][];
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
            *       }
            *     }
            */

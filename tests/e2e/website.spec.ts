@@ -1,11 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
-import { addWebsite, deleteWebsite, loginPage } from './helpers';
+import { addTeam, addWebsite, deleteTeam, deleteWebsite, loginPage } from './helpers';
 
 function websiteRow(page: Page, name: string) {
   return page.getByRole('row').filter({ hasText: name });
 }
 
-// Opens the website's settings page from its row and returns the website ID from the URL.
 async function openSettings(page: Page, name: string) {
   await websiteRow(page, name).getByTestId('link-button-edit').click();
   await expect(page).toHaveURL(/\/websites\/[^/]+\/settings$/);
@@ -13,15 +12,21 @@ async function openSettings(page: Page, name: string) {
   return new URL(page.url()).pathname.split('/')[2];
 }
 
+async function openProjectWebsites(page: Page, request: Parameters<typeof loginPage>[1]) {
+  const auth = await loginPage(page, request);
+  const teamId = await addTeam(request, auth, `Playwright ${Date.now()}`);
+  await page.goto(`/projects/${teamId}/websites`);
+  return { auth, teamId };
+}
+
 test.describe('Website tests', () => {
   test('adds a website', async ({ page, request }) => {
-    const auth = await loginPage(page, request);
+    const { auth, teamId } = await openProjectWebsites(page, request);
 
-    await page.goto('/websites');
-    await page.getByRole('button', { name: /Add website/i }).click();
+    await page.getByRole('button', { name: 'Add site' }).click();
 
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText(/Add website/i)).toBeVisible();
+    await expect(dialog.getByText('Add site')).toBeVisible();
     await dialog.getByTestId('input-name').locator('input').fill('Add test');
     await dialog.getByTestId('input-domain').locator('input').fill('addtest.com');
     await dialog.getByTestId('button-submit').click();
@@ -32,15 +37,16 @@ test.describe('Website tests', () => {
     const websiteId = await openSettings(page, 'Add test');
 
     await deleteWebsite(request, auth, websiteId);
-    await page.goto('/websites');
-    await expect(page.getByText(/Add test/i)).toHaveCount(0);
+    await page.goto(`/projects/${teamId}/websites`);
+    await expect(page.getByText('Add test')).toHaveCount(0);
+    await deleteTeam(request, auth, teamId);
   });
 
   test('edits a website', async ({ page, request }) => {
-    const auth = await loginPage(page, request);
+    const { auth, teamId } = await openProjectWebsites(page, request);
 
-    await addWebsite(request, auth, 'Update test', 'updatetest.com');
-    await page.goto('/websites');
+    await addWebsite(request, auth, 'Update test', 'updatetest.com', teamId);
+    await page.goto(`/projects/${teamId}/websites`);
 
     const websiteId = await openSettings(page, 'Update test');
     await page.getByTestId('input-name').locator('input').fill('Updated website');
@@ -57,15 +63,16 @@ test.describe('Website tests', () => {
     await expect(page.locator('textarea')).toContainText('integrity=');
 
     await deleteWebsite(request, auth, websiteId);
-    await page.goto('/websites');
-    await expect(page.getByText(/Updated website/i)).toHaveCount(0);
+    await page.goto(`/projects/${teamId}/websites`);
+    await expect(page.getByText('Updated website')).toHaveCount(0);
+    await deleteTeam(request, auth, teamId);
   });
 
   test('deletes a website', async ({ page, request }) => {
-    const auth = await loginPage(page, request);
+    const { auth, teamId } = await openProjectWebsites(page, request);
 
-    await addWebsite(request, auth, 'Delete test', 'deletetest.com');
-    await page.goto('/websites');
+    await addWebsite(request, auth, 'Delete test', 'deletetest.com', teamId);
+    await page.goto(`/projects/${teamId}/websites`);
 
     await openSettings(page, 'Delete test');
     await expect(page.getByText(/All website data will be deleted./i)).toBeVisible();
@@ -76,7 +83,9 @@ test.describe('Website tests', () => {
     await dialog.locator('input[name="confirm"]').fill('DELETE');
     await dialog.getByRole('button', { name: /Delete/i }).click();
 
-    await expect(page).toHaveURL(/\/websites$/);
-    await expect(page.getByText(/Delete test/i)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/projects$/);
+    await page.goto(`/projects/${teamId}/websites`);
+    await expect(page.getByText('Delete test')).toHaveCount(0);
+    await deleteTeam(request, auth, teamId);
   });
 });

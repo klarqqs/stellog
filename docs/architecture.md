@@ -26,7 +26,7 @@ flowchart LR
 | Web collector `POST /s/e` | Origin check, bot rejection, rate limit. City and region are not stored on this path. | Live. A wrong Origin returns 403. A known bot is accepted and stored as nothing. |
 | OTel collector `POST /v1/metrics`, `/v1/traces`, `/v1/logs` | JSON OTLP in. Counters and latency histograms are kept. Log bodies are not stored. | Live for JSON. Protobuf traces were accepted in the 15 Nov 2026 smoke. Gzip was not exercised. |
 | PostgreSQL | Web events and API rollups in one database. | Live. Prisma Postgres in `iad1`. |
-| Dashboards | A tenant sees only their projects. An SCF operator ranks every project. | Live. |
+| Dashboards | A tenant sees only their projects. An SCF operator ranks every project. Project, ledger, traffic, report, and summary reads are part of the published API. | Live. |
 | Anomaly detection | Not in this repository. | Not built. |
 
 The tracker, the web collector, PostgreSQL, and both dashboards are live. OpenTelemetry ingest is live for JSON. Protobuf traces were accepted in the 15 Nov 2026 smoke. Gzip has not been exercised. Anomaly detection is not built.

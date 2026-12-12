@@ -30,21 +30,27 @@ beforeEach(() => {
   });
 });
 
-test('shows the dashboard link outside a team', () => {
+test('shows the overview link outside a team', () => {
   render(<MobileNav />);
 
-  expect(screen.getByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/dashboard');
+  expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/overview');
 });
 
-test('hides the dashboard link inside a team', () => {
+test('opens the project overview inside a project', () => {
+  const projectId = '11111111-1111-4111-8111-111111111111';
   mockUseNavigation.mockReturnValue({
-    pathname: '/teams/team-1',
+    pathname: `/projects/${projectId}`,
     websiteId: undefined,
-    teamId: 'team-1',
+    teamId: undefined,
+    query: {},
     renderUrl: (path: string) => path,
   });
 
   render(<MobileNav />);
 
-  expect(screen.queryByRole('link', { name: /dashboard/i })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Overview' })).toHaveAttribute(
+    'href',
+    `/projects/${projectId}`,
+  );
+  expect(screen.queryByRole('link', { name: 'Projects' })).not.toBeInTheDocument();
 });
